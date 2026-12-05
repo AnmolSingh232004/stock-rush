@@ -19,7 +19,7 @@ public class ProductController {
         this.productService = productService;
     }
 
-    @GetMapping("/all")
+    @GetMapping()
     public ResponseEntity<List<ProductDto>> getAllProducts() {
         List<ProductDto> list =  productService.getAllProducts();
         return ResponseEntity.ok(list);
@@ -30,7 +30,7 @@ public class ProductController {
         return ResponseEntity.ok(productService.getProductById(id));
     }
 
-    @PostMapping("/add")
+    @PostMapping()
     public ResponseEntity<ProductDto> addProduct(@RequestBody CreateProductRequestDto createProductRequestDto) {
         ProductDto savedProduct = productService.addProduct(createProductRequestDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedProduct);

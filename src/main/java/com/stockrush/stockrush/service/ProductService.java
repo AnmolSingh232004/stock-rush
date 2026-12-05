@@ -6,6 +6,7 @@ import com.stockrush.stockrush.entity.Product;
 import com.stockrush.stockrush.exception.ProductNotFoundException;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import com.stockrush.stockrush.repository.ProductRepository;
 
@@ -15,9 +16,11 @@ import java.util.List;
 @Service
 public class ProductService {
     ProductRepository productRepository;
+    StringRedisTemplate stringRedisTemplate;
 
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository, StringRedisTemplate stringRedisTemplate) {
         this.productRepository = productRepository;
+        this.stringRedisTemplate = stringRedisTemplate;
     }
 
     public List<ProductDto> getAllProducts() {
@@ -25,7 +28,7 @@ public class ProductService {
         return toDto(productList);
     }
 
-    @Cacheable(value = "PRODUCT_CACHE", key = "#id")
+    @Cacheable(value = "product_cache", key = "#id")
     public ProductDto getProductById(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ProductNotFoundException(id));
@@ -67,7 +70,7 @@ public class ProductService {
         return products;
     }
 
-    @CachePut(value = "PRODUCT_CACHE", key = "#result.getId()")
+    @CachePut(value = "product_cache", key = "#result.getId()")
     public ProductDto addProduct(CreateProductRequestDto createProductRequestDto) {
         Product product = new Product();
         product.setProductName(createProductRequestDto.getProductName());
@@ -75,6 +78,9 @@ public class ProductService {
         product.setStock(createProductRequestDto.getStock());
 
         Product savedProduct = productRepository.save(product);
+
+        stringRedisTemplate.opsForValue().set
+                ("stock:" + savedProduct.getProductId(), String.valueOf(savedProduct.getStock()));
 
         return toDto(savedProduct);
     }
