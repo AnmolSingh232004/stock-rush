@@ -37,7 +37,7 @@ public class ProductService {
 
     public ProductDto toDto(Product product) {
         ProductDto productDto = new ProductDto();
-        productDto.setId(product.getProductId());
+        productDto.setProductId(product.getProductId());
         productDto.setProductName(product.getProductName());
         productDto.setPrice(product.getPrice());
         productDto.setStock(product.getStock());
@@ -54,7 +54,7 @@ public class ProductService {
 
     public Product toEntity(ProductDto productDto) {
         Product product = new Product();
-        product.setProductId(productDto.getId());
+        product.setProductId(productDto.getProductId());
         product.setProductName(productDto.getProductName());
         product.setPrice(productDto.getPrice());
         product.setStock(productDto.getStock());

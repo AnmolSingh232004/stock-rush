@@ -21,4 +21,14 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
+
+    @ExceptionHandler(InsufficientStockException.class)
+    public ResponseEntity<Map<String, Object>> handleNofStock(InsufficientStockException ex) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("timestamp", Instant.now().toString());
+        response.put("message", ex.getMessage());
+        response.put("status", 409);
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
 }
