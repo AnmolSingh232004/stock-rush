@@ -70,7 +70,7 @@ public class ProductService {
         return products;
     }
 
-    @CachePut(value = "product_cache", key = "#result.getId()")
+    @CachePut(value = "product_cache", key = "#result.getProductId()")
     public ProductDto addProduct(CreateProductRequestDto createProductRequestDto) {
         Product product = new Product();
         product.setProductName(createProductRequestDto.getProductName());
