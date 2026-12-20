@@ -3,15 +3,16 @@ package com.stockrush.stockrush.service;
 import com.stockrush.stockrush.dto.OrderDto;
 import com.stockrush.stockrush.dto.PlaceOrderDto;
 import com.stockrush.stockrush.entity.Order;
-import com.stockrush.stockrush.entity.Product;
 import com.stockrush.stockrush.exception.InsufficientStockException;
 import com.stockrush.stockrush.exception.ProductNotFoundException;
 import com.stockrush.stockrush.repository.OrderRepository;
 import com.stockrush.stockrush.repository.ProductRepository;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Optional;
 
 @Service
 public class OrderService {
@@ -27,34 +28,41 @@ public class OrderService {
         this.stringRedisTemplate = stringRedisTemplate;
     }
 
-    public OrderDto placeOrder(Long userId, PlaceOrderDto placeOrderDto) {
-        String stockString = stringRedisTemplate.opsForValue().get("stock:" + placeOrderDto.getProductId());
-        if (stockString == null)throw new ProductNotFoundException(placeOrderDto.getProductId());
+    @Transactional
+    public OrderDto placeOrder(Long userId, PlaceOrderDto dto) {
+        Long productId = dto.getProductId();
+        int qty = dto.getQuantity();
+        String key = "stock:" + productId;
 
-        int stockQuantity = Integer.parseInt(stockString);
+        if (qty <= 0) throw new IllegalArgumentException("Quantity must be greater than 0");
 
-        Product product = productRepository.findById(placeOrderDto.getProductId()).orElseThrow(
-                () -> new ProductNotFoundException(placeOrderDto.getProductId()));
+        if (stringRedisTemplate.opsForValue().get(key) == null)
+            throw new ProductNotFoundException(productId);
 
-                    if (stockQuantity - placeOrderDto.getQuantity() >= 0) {
-                        product.setStock(product.getStock() - placeOrderDto.getQuantity());
+        // Gate: DECRBY is atomic. The returned value is the stock left after our subtraction.
+        long remaining = stringRedisTemplate.opsForValue().decrement(key, qty);
+        if (remaining < 0) {
+            stringRedisTemplate.opsForValue().increment(key, qty);   // give the units back
+            throw new InsufficientStockException((int)remaining + qty, qty);   // what was there before us
+        }
 
-                        productRepository.save(product);
-                        stringRedisTemplate.opsForValue()
-                                .set("stock:" + product.getProductId(),
-                         String.valueOf(stockQuantity - placeOrderDto.getQuantity()));
-                    }
-                    else throw new InsufficientStockException(stockQuantity, placeOrderDto.getQuantity());
+        // Redis said yes. From here on, any failure must give the units back to Redis.
+        try {
+            int rows = productRepository.decrementStock(productId, qty);
+            if (rows == 0)
+                throw new IllegalStateException("Postgres stock mismatch for product " + productId);
 
-        Order order = new Order();
-        order.setUserId(userId);
-        order.setProductId(placeOrderDto.getProductId());
-        order.setQuantity(placeOrderDto.getQuantity());
-        order.setCreatedAt(Instant.now());
+            Order order = new Order();
+            order.setUserId(userId);
+            order.setProductId(productId);
+            order.setQuantity(qty);
+            order.setCreatedAt(Instant.now());
 
-        Order savedOrder = orderRepository.save(order);
-
-        return OrderToDto(savedOrder);
+            return OrderToDto(orderRepository.save(order));
+        } catch (RuntimeException e) {
+            stringRedisTemplate.opsForValue().increment(key, qty);
+            throw e;
+        }
     }
 
     public OrderDto OrderToDto(Order order) {

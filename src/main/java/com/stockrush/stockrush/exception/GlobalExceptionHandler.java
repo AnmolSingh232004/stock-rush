@@ -31,4 +31,13 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, Object>> handleBadInput(IllegalArgumentException ex) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("timestamp", Instant.now().toString());
+        response.put("message", ex.getMessage());
+        response.put("status", 400);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
 }
