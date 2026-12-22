@@ -40,4 +40,13 @@ public class GlobalExceptionHandler {
         response.put("status", 400);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
+
+    @ExceptionHandler(OrderInProgress.class)
+    public ResponseEntity<Map<String, Object>> handleOrderInProgress(OrderInProgress orderInProgress) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("timestamp", Instant.now().toString());
+        response.put("message", orderInProgress.getMessage());
+        response.put("status", 409);
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
 }

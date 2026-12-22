@@ -7,7 +7,8 @@ import java.time.Instant;
 
 @Entity
 @Data
-@Table(name = "orders")
+@Table(name = "orders", uniqueConstraints =
+        @UniqueConstraint(columnNames = {"user_id", "idempotency_key"}))
 public class Order {
 
     @Id

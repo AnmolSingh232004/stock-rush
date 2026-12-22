@@ -65,8 +65,9 @@ public class PlacingOrderTest {
         for (int i=0; i<100; i++) {
             pool.submit(() -> {
                 try {
+                    String uniqueUuid = String.valueOf(java.util.UUID.randomUUID());
                     start.await();
-                    orderService.placeOrder(1L, placeOrderDto);
+                    orderService.placeOrder(1L, uniqueUuid ,placeOrderDto);
                 }
                 catch (InterruptedException e) {
                     throw new RuntimeException(e);

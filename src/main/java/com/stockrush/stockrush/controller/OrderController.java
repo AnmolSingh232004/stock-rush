@@ -17,10 +17,10 @@ public class OrderController {
     }
 
     @PostMapping
-    public ResponseEntity<OrderDto> placeOrder(@RequestHeader(value = "X-User-Id", required = true)
-                                                   Long userId,
+    public ResponseEntity<OrderDto> placeOrder(@RequestHeader(value = "X-User-Id", required = true) Long userId,
+                                               @RequestHeader(value = "Idempotency-Key", required = true) String idempotencyKey,
                                                @RequestBody PlaceOrderDto placeOrderDto) {
-        return ResponseEntity.ok(orderService.placeOrder(userId , placeOrderDto));
+        return ResponseEntity.ok(orderService.placeOrder(userId , idempotencyKey, placeOrderDto));
     }
 
 
